@@ -3,7 +3,7 @@
 #include <stddef.h>
 #include <string.h>
 
-// Função para rotacionar bits à esquerda ou direita, dependendo do valor de shift (é um mod 32)
+// Função para rotacionar bits à esquerda, dependendo do valor de shift (é um mod 32)
 static uint32_t rotl32(uint32_t value, unsigned int shift)
 {
     return (value << shift) | (value >> (32 - shift)); 
@@ -19,7 +19,7 @@ static void print_hex(const uint8_t *data, size_t length)
     printf("\n");
 }
 
-// Função para realizar a operação de "quarter round" do ChaCha20
+// Função para realizar a operação de "quarter round"(ARX) do ChaCha20
 void quarter_round(uint32_t *a, uint32_t *b, uint32_t *c, uint32_t *d)
 {
     *a = *a + *b; // soma dois numeros de 32 bits, se ultrapassar de 32 bits, o excedente é descartado
@@ -39,12 +39,12 @@ void quarter_round(uint32_t *a, uint32_t *b, uint32_t *c, uint32_t *d)
     *b = rotl32(*b, 7);
 }
 
-// Converte 4 bytes em um numero de 32 bits
+// Converte 4 bytes em um numero de 32 bits em little-endian
 uint32_t load32(const uint8_t *p)
 {
-    return (uint32_t)p[0] |
-           (uint32_t)p[1] << 8 |
-           (uint32_t)p[2] << 16 |
+    return (uint32_t)p[0] |        //cada byte precisa converter para 32 bits
+           (uint32_t)p[1] << 8 |   // antes do deslocamento para que não estoure em int.
+           (uint32_t)p[2] << 16 |  // ou seja, evitando buffer overflow.
            (uint32_t)p[3] << 24;
 }
 
@@ -52,7 +52,7 @@ uint32_t load32(const uint8_t *p)
 void chacha20(uint8_t *dados, size_t tamanho,
               const uint8_t chave[32], const uint8_t nonce[12])
 {
-    // São as 4 constantes iniciais do ChaCha20, representando a string "expand 32-byte k"
+    // São as 4 constantes iniciais do ChaCha20, representando a string "expand 32-byte k" em ASCII
     uint32_t estado[16] = {
         0x61707865, 0x3320646e,
         0x79622d32, 0x6b206574
@@ -124,9 +124,19 @@ int main()
         chave[i] = i;
 
     printf("Digite a mensagem que deseja cifrar: ");
-
+//%255 limita a leituda a 255 caracteres para evitar o buffer overflow
     if (scanf(" %255[^\n]", mensagem) != 1)
+    {
+        printf("Erro: nenhuma mensagem foi digitada.\n");
         return 1;
+    }
+    //O getchar olha o proximo caractere para validar se a mensagem cabe ou não.
+    int sobrar = getchar();
+    if (sobrar != '\n' && sobrar != EOF)
+    {   //
+        printf("Erro: mensagem maior que 255 bytes. Nada foi cifrado.\n");
+        return 1;
+    }
 
     size_t tamanho = strlen(mensagem);
 
