@@ -230,6 +230,7 @@ def security_headers(response):
     # formulários do próprio sistema ("no-referrer" faria todo POST chegar com Origin: null).
     h["Referrer-Policy"] = "same-origin"
     h["X-Robots-Tag"] = "noindex, nofollow, noarchive, nosnippet"
+    h["X-Permitted-Cross-Domain-Policies"] = "none"
     h["Cross-Origin-Opener-Policy"] = "same-origin"
     h["Cross-Origin-Embedder-Policy"] = "require-corp"
     h["Cross-Origin-Resource-Policy"] = "same-origin"
